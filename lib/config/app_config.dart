@@ -8,8 +8,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class AppConfig {
   AppConfig._();
 
-  static String get apiBaseUrl =>
-      dotenv.get('API_BASE_URL', fallback: 'http://10.0.2.2:8000/api');
+  static String get apiBaseUrl {
+    const override = String.fromEnvironment('API_BASE_URL');
+    return override.isNotEmpty
+        ? override
+        : dotenv.get('API_BASE_URL', fallback: 'http://10.0.2.2:8000/api');
+  }
 
   static String get feexPayApiKey =>
       dotenv.get('FEEXPAY_API_KEY', fallback: '');
