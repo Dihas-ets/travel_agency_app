@@ -1,5 +1,4 @@
 import 'package:fofanavoyage/navigation.dart';
-import 'package:fofanavoyage/auth/inscription_page.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -50,8 +49,8 @@ class _WelcomePageState extends State<WelcomePage> {
         ),
         action: SnackBarAction(
           label: 'Activer',
-           textColor: Colors.white,
-           backgroundColor: const Color(0xFF16A34A),
+          textColor: Colors.white,
+          backgroundColor: const Color(0xFF16A34A),
           onPressed: _requestLocationActivation,
         ),
       ),
@@ -205,12 +204,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                   height: 58,
                                   child: ElevatedButton.icon(
                                     onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => const RegisterPage(),
-                                        ),
-                                      );
+                                      Get.toNamed(Routes.REGISTER);
                                     },
                                     icon: const Icon(
                                       Icons.person_add_alt_1_rounded,
@@ -238,7 +232,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                   height: 56,
                                   child: OutlinedButton.icon(
                                     onPressed: () {
-                                      Get.toNamed(Routes.LOGIN);
+                                      Get.toNamed(Routes.ROLE_SELECTION);
                                     },
                                     icon: const Icon(
                                       Icons.login_rounded,

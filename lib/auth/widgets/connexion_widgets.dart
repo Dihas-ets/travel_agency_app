@@ -48,23 +48,26 @@ class LoginHeader extends StatelessWidget {
 /// Champ de saisie du numéro de téléphone pour la connexion.
 class PhoneLoginField extends StatelessWidget {
   final TextEditingController? controller;
-  
+  final String? initialCountryCode;
+
   // 1. AJOUTE CETTE LIGNE :
-  final Function(String)? onFullNumberChanged; 
+  final Function(String)? onFullNumberChanged;
 
   // 2. METS À JOUR LE CONSTRUCTEUR :
   const PhoneLoginField({
-    super.key, 
-    this.controller, 
-    this.onFullNumberChanged, // Ajouté ici
+    super.key,
+    this.controller,
+    this.initialCountryCode,
+    this.onFullNumberChanged,
   });
 
   @override
   Widget build(BuildContext context) => AfricanPhoneField(
-        controller: controller,
-        // 3. TRANSMETS LE CALLBACK AU WIDGET ENFANT :
-        onFullNumberChanged: onFullNumberChanged,
-      );
+    controller: controller,
+    initialCountryCode: initialCountryCode,
+    // 3. TRANSMETS LE CALLBACK AU WIDGET ENFANT :
+    onFullNumberChanged: onFullNumberChanged,
+  );
 }
 
 /// Champ de mot de passe pour la connexion
@@ -128,7 +131,7 @@ class _PasswordFieldState extends State<PasswordField> {
 /// Bouton "Se connecter" pleine largeur
 class LoginButton extends StatelessWidget {
   /// Action exécutée quand l'utilisateur appuie sur le bouton.
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String label;
   final IconData icon;
 
@@ -158,12 +161,17 @@ class LoginButton extends StatelessWidget {
           children: [
             Icon(icon, color: Colors.white, size: 22),
             const SizedBox(width: 10),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],

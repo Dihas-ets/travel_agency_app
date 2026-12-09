@@ -5,8 +5,9 @@
 import 'package:get/get.dart';
 import 'package:fofanavoyage/screens/global/welcome/welcome_page.dart';
 import 'package:fofanavoyage/screens/global/onboarding/onboarding_page.dart';
-import 'package:fofanavoyage/auth/inscription_page.dart';
+import 'package:fofanavoyage/auth/client_otp_auth_page.dart';
 import 'package:fofanavoyage/auth/connexion_page.dart';
+import 'package:fofanavoyage/auth/role_selection_page.dart';
 import 'package:fofanavoyage/screens/percepteur/percepteur_password_page.dart';
 import 'package:fofanavoyage/screens/client/home/home_page.dart';
 import 'package:fofanavoyage/screens/percepteur/percepteur_home_page.dart';
@@ -29,9 +30,14 @@ class Nav {
   static List<GetPage> routes = [
     GetPage(name: Routes.ONBOARDING, page: () => const OnboardingPage()),
 
-    GetPage(name: Routes.REGISTER, page: () => const RegisterPage()),
+    GetPage(
+      name: Routes.REGISTER,
+      page: () => const ClientOtpAuthPage(isRegistration: true),
+    ),
 
     GetPage(name: Routes.LOGIN, page: () => const LoginPage()),
+
+    GetPage(name: Routes.ROLE_SELECTION, page: () => const RoleSelectionPage()),
 
     GetPage(
       name: Routes.PERCEPTEUR_PASSWORD,
@@ -124,6 +130,9 @@ class Routes {
 
   /// Page de connexion.
   static const LOGIN = '/login';
+
+  /// Choix entre la connexion client OTP et la connexion du personnel.
+  static const ROLE_SELECTION = '/role-selection';
 
   /// Saisie du mot de passe percepteur après le numéro.
   static const PERCEPTEUR_PASSWORD = '/percepteur-password';

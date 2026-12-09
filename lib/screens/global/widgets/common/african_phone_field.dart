@@ -79,11 +79,13 @@ const List<AfricanCountry> africanCountries = [
 class AfricanPhoneField extends StatefulWidget {
   final TextEditingController? controller;
   final Function(String)? onFullNumberChanged;
+  final String? initialCountryCode;
 
   const AfricanPhoneField({
     super.key,
     this.controller,
     this.onFullNumberChanged,
+    this.initialCountryCode,
   });
 
   @override
@@ -97,6 +99,12 @@ class _AfricanPhoneFieldState extends State<AfricanPhoneField> {
   @override
   void initState() {
     super.initState();
+    final initialCountry = africanCountries.where(
+      (country) => country.code == widget.initialCountryCode,
+    );
+    if (initialCountry.isNotEmpty) {
+      selectedCountry = initialCountry.first;
+    }
     _extractCountryCodeFromController();
     WidgetsBinding.instance.addPostFrameCallback((_) => _notifyParent());
   }

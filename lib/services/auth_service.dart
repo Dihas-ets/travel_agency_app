@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -7,7 +8,6 @@ import 'package:fofanavoyage/models/user_model.dart';
 import 'package:fofanavoyage/data/local/session_store.dart';
 
 class AuthService {
-  
   String get _baseUrl => AppConfig.apiBaseUrl;
 
   Future<Map<String, dynamic>> inscrireClient({
@@ -33,6 +33,34 @@ class AuthService {
     return _postAuthentication('auth/mobile/connexion', {
       'numero': telephone,
       'password': password,
+    });
+  }
+
+  Future<Map<String, dynamic>> requestClientOtp({
+    required String telephone,
+    required bool isRegistration,
+    String? nom,
+    String? prenom,
+  }) async {
+    final body = <String, dynamic>{
+      'numero': telephone,
+      'purpose': isRegistration ? 'register' : 'login',
+    };
+    if (isRegistration) {
+      body['nom'] = nom?.trim() ?? '';
+      body['prenom'] = prenom?.trim() ?? '';
+    }
+
+    return _postJson('auth/client/otp/request', body);
+  }
+
+  Future<Map<String, dynamic>> verifyClientOtp({
+    required String challengeId,
+    required String code,
+  }) {
+    return _postJson('auth/client/otp/verify', {
+      'challenge_id': challengeId,
+      'code': code,
     });
   }
 
@@ -73,6 +101,49 @@ class AuthService {
       return {'success': false, 'message': 'Réponse invalide du serveur.'};
     } catch (_) {
       return {'success': false, 'message': 'Erreur de connexion au serveur.'};
+    }
+  }
+
+  Future<Map<String, dynamic>> _postJson(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$_baseUrl/$endpoint'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 20));
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        return {'success': false, 'message': 'Réponse invalide du serveur.'};
+      }
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return {...decoded, 'success': true};
+      }
+      return {
+        'success': false,
+        'message': decoded['message']?.toString() ?? 'Requête impossible.',
+        'resend_after_seconds': decoded['resend_after_seconds'],
+      };
+    } on FormatException {
+      return {'success': false, 'message': 'Réponse invalide du serveur.'};
+    } on SocketException {
+      return {'success': false, 'message': 'Erreur de connexion au serveur.'};
+    } on IOException {
+      return {'success': false, 'message': 'Erreur de connexion au serveur.'};
+    } on http.ClientException {
+      return {'success': false, 'message': 'Erreur de connexion au serveur.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Le serveur met trop de temps à répondre.',
+      };
     }
   }
 

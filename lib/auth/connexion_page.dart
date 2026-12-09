@@ -12,7 +12,9 @@ import 'package:fofanavoyage/services/auth_service.dart';
 ///
 /// Les clients et le personnel se connectent avec leur numéro et mot de passe.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool showClientRegistration;
+
+  const LoginPage({super.key, this.showClientRegistration = true});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -209,15 +211,17 @@ class _LoginPageState extends State<LoginPage> {
                   icon: Icons.arrow_forward_rounded,
                 ),
 
-                const SizedBox(height: 24),
-                Center(
-                  child: TextButton(
-                    onPressed: () => Get.offNamed(Routes.REGISTER),
-                    child: const Text(
-                      'Vous n’avez pas encore de compte ? S’inscrire',
+                if (widget.showClientRegistration) ...[
+                  const SizedBox(height: 24),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Get.offNamed(Routes.REGISTER),
+                      child: const Text(
+                        'Vous n’avez pas encore de compte ? S’inscrire',
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
