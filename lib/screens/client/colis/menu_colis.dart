@@ -22,7 +22,7 @@ class ParcelMenuContent extends StatelessWidget {
                 builder: (_) => const SendParcelPage(),
               );
             },
-            onTrackParcel: () => _openTrackParcelDialog(context),
+            onTrackParcel: () => _openTrackingPage(context),
             onInitiations: () => _openPendingParcels(context),
             onMyParcels: () => _openMyParcels(context),
           ),
@@ -53,8 +53,23 @@ class ParcelMenuContent extends StatelessWidget {
     );
   }
 
-  void _openTrackParcelDialog(BuildContext context) {
-    final controller = TextEditingController();
+  void _openTrackingPage(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ClientParcelTrackingPage(
+          onOpenParcel: (colis) => showParcelTrackingResult(context, colis),
+          onSearchReference: ({String? initialReference}) =>
+              openTrackParcelDialog(
+                context,
+                initialReference: initialReference,
+              ),
+        ),
+      ),
+    );
+  }
+
+  void openTrackParcelDialog(BuildContext context, {String? initialReference}) {
+    final controller = TextEditingController(text: initialReference);
     bool isLoading = false;
 
     showModalBottomSheet(
@@ -96,7 +111,11 @@ class ParcelMenuContent extends StatelessWidget {
                           color: _fofanaGreen.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.manage_search_rounded, color: _fofanaGreen, size: 24),
+                        child: const Icon(
+                          Icons.manage_search_rounded,
+                          color: _fofanaGreen,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Text(
@@ -129,7 +148,10 @@ class ParcelMenuContent extends StatelessWidget {
                     ),
                     decoration: InputDecoration(
                       hintText: 'ex: FV-COLIS-20260924-0001',
-                      prefixIcon: const Icon(Icons.qr_code_rounded, color: _fofanaGreen),
+                      prefixIcon: const Icon(
+                        Icons.qr_code_rounded,
+                        color: _fofanaGreen,
+                      ),
                       filled: true,
                       fillColor: const Color(0xFFF8FBFF),
                       border: OutlineInputBorder(
@@ -142,7 +164,10 @@ class ParcelMenuContent extends StatelessWidget {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: _fofanaGreen, width: 1.5),
+                        borderSide: const BorderSide(
+                          color: _fofanaGreen,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -158,7 +183,9 @@ class ParcelMenuContent extends StatelessWidget {
                               if (ref.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Veuillez saisir une référence valide.'),
+                                    content: Text(
+                                      'Veuillez saisir une référence valide.',
+                                    ),
                                     backgroundColor: _logoRed,
                                   ),
                                 );
@@ -168,17 +195,21 @@ class ParcelMenuContent extends StatelessWidget {
                               setModalState(() => isLoading = true);
 
                               try {
-                                final colis = await ColisService().showColis(ref);
+                                final colis = await ColisService().showColis(
+                                  ref,
+                                );
                                 setModalState(() => isLoading = false);
                                 if (!context.mounted) return;
 
                                 if (colis != null) {
                                   Navigator.pop(modalContext);
-                                  _showParcelTrackingResult(context, colis);
+                                  showParcelTrackingResult(context, colis);
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Colis introuvable avec la référence "$ref".'),
+                                      content: Text(
+                                        'Colis introuvable avec la référence "$ref".',
+                                      ),
                                       backgroundColor: _logoRed,
                                     ),
                                   );
@@ -188,7 +219,9 @@ class ParcelMenuContent extends StatelessWidget {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('Erreur de recherche : ${e.toString().replaceFirst('Exception: ', '')}'),
+                                    content: Text(
+                                      'Erreur de recherche : ${e.toString().replaceFirst('Exception: ', '')}',
+                                    ),
                                     backgroundColor: _logoRed,
                                   ),
                                 );
@@ -205,12 +238,18 @@ class ParcelMenuContent extends StatelessWidget {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Icon(Icons.search_rounded),
                       label: Text(
                         isLoading ? 'Recherche...' : 'Rechercher',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
@@ -223,7 +262,7 @@ class ParcelMenuContent extends StatelessWidget {
     );
   }
 
-  void _showParcelTrackingResult(BuildContext context, ColisModel colis) {
+  void showParcelTrackingResult(BuildContext context, ColisModel colis) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -288,29 +327,58 @@ class ParcelMenuContent extends StatelessWidget {
                       children: [
                         const Text(
                           'Détails du colis',
-                          style: TextStyle(color: _deepBlue, fontSize: 20, fontWeight: FontWeight.w900),
+                          style: TextStyle(
+                            color: _deepBlue,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                         Text(
                           colis.reference,
-                          style: const TextStyle(color: _fofanaGreen, fontSize: 14, fontWeight: FontWeight.w800),
+                          style: const TextStyle(
+                            color: _fofanaGreen,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         statusLabel,
-                        style: TextStyle(color: statusColor, fontWeight: FontWeight.w900, fontSize: 13),
+                        style: TextStyle(
+                          color: statusColor,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
+                const Text(
+                  'ÉTAPES DU COLIS',
+                  style: TextStyle(
+                    color: Color(0xFF5F6B86),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ParcelTrackingProgress(status: colis.statut),
+                const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -323,10 +391,19 @@ class ParcelMenuContent extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Trajet :', style: TextStyle(color: Color(0xFF5F6B86), fontWeight: FontWeight.w700)),
+                          const Text(
+                            'Trajet :',
+                            style: TextStyle(
+                              color: Color(0xFF5F6B86),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           Text(
                             '${colis.agenceDepotNom ?? "Départ"} → ${colis.agenceRetraitNom ?? "Arrivée"}',
-                            style: const TextStyle(color: _deepBlue, fontWeight: FontWeight.w900),
+                            style: const TextStyle(
+                              color: _deepBlue,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ],
                       ),
@@ -334,44 +411,88 @@ class ParcelMenuContent extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Expéditeur :', style: TextStyle(color: Color(0xFF5F6B86), fontWeight: FontWeight.w700)),
-                          Text(
-                            colis.expediteurNom?.isNotEmpty == true ? colis.expediteurNom! : (colis.expediteurTel ?? '--'),
-                            style: const TextStyle(color: _deepBlue, fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Destinataire :', style: TextStyle(color: Color(0xFF5F6B86), fontWeight: FontWeight.w700)),
-                          Text(
-                            colis.destinataireNom?.isNotEmpty == true ? colis.destinataireNom! : (colis.destinataireTel ?? '--'),
-                            style: const TextStyle(color: _deepBlue, fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Montant :', style: TextStyle(color: Color(0xFF5F6B86), fontWeight: FontWeight.w700)),
-                          Text(
-                            colis.montant > 0 ? '${colis.montant.toStringAsFixed(0)} FCFA' : 'En attente de calcul',
-                            style: const TextStyle(color: _logoRed, fontWeight: FontWeight.w900, fontSize: 16),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Paiement :', style: TextStyle(color: Color(0xFF5F6B86), fontWeight: FontWeight.w700)),
-                          Text(
-                            colis.statutPaiement == 'payé' ? 'Payé (${colis.modePaiement})' : 'Non payé',
+                          const Text(
+                            'Expéditeur :',
                             style: TextStyle(
-                              color: colis.statutPaiement == 'payé' ? _fofanaGreen : Colors.orange,
+                              color: Color(0xFF5F6B86),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            colis.expediteurNom?.isNotEmpty == true
+                                ? colis.expediteurNom!
+                                : (colis.expediteurTel ?? '--'),
+                            style: const TextStyle(
+                              color: _deepBlue,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Destinataire :',
+                            style: TextStyle(
+                              color: Color(0xFF5F6B86),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            colis.destinataireNom?.isNotEmpty == true
+                                ? colis.destinataireNom!
+                                : (colis.destinataireTel ?? '--'),
+                            style: const TextStyle(
+                              color: _deepBlue,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Montant :',
+                            style: TextStyle(
+                              color: Color(0xFF5F6B86),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            colis.montant > 0
+                                ? '${colis.montant.toStringAsFixed(0)} FCFA'
+                                : 'En attente de calcul',
+                            style: const TextStyle(
+                              color: _logoRed,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Paiement :',
+                            style: TextStyle(
+                              color: Color(0xFF5F6B86),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            colis.statutPaiement == 'payé'
+                                ? 'Payé (${colis.modePaiement})'
+                                : 'Non payé',
+                            style: TextStyle(
+                              color: colis.statutPaiement == 'payé'
+                                  ? _fofanaGreen
+                                  : Colors.orange,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -442,9 +563,14 @@ class ParcelMenuContent extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _deepBlue,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    child: const Text('Fermer', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text(
+                      'Fermer',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
                 ),
               ],
@@ -453,6 +579,525 @@ class ParcelMenuContent extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+class ClientParcelTrackingPage extends StatefulWidget {
+  final String? initialReference;
+  final ValueChanged<ColisModel> onOpenParcel;
+  final void Function({String? initialReference}) onSearchReference;
+
+  const ClientParcelTrackingPage({
+    super.key,
+    this.initialReference,
+    required this.onOpenParcel,
+    required this.onSearchReference,
+  });
+
+  @override
+  State<ClientParcelTrackingPage> createState() =>
+      _ClientParcelTrackingPageState();
+}
+
+class _ClientParcelTrackingPageState extends State<ClientParcelTrackingPage> {
+  List<ColisModel> _parcels = [];
+  bool _isLoading = true;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+
+    final reference = widget.initialReference?.trim();
+    if (reference != null && reference.isNotEmpty && reference != '--') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.onSearchReference(initialReference: reference);
+        }
+      });
+    }
+  }
+
+  Future<void> _loadHistory() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final parcels = await ColisService().getHistoriqueClient();
+      parcels.sort((a, b) {
+        final dateA = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final dateB = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return dateB.compareTo(dateA);
+      });
+      if (!mounted) return;
+      setState(() {
+        _parcels = parcels;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = error.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FF),
+      appBar: AppBar(
+        title: const Text(
+          'Suivre mes colis',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: _deepBlue,
+        elevation: 0,
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadHistory,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE7EAF1)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Retrouvez l’avancement de vos envois',
+                    style: TextStyle(
+                      color: _deepBlue,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Actualisez la liste ou recherchez un colis avec sa référence.',
+                    style: TextStyle(
+                      color: Color(0xFF68738A),
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => widget.onSearchReference(),
+                      icon: const Icon(Icons.search_rounded),
+                      label: const Text('Suivre avec une référence'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _fofanaGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Mes envois',
+                  style: TextStyle(
+                    color: _deepBlue,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                if (!_isLoading && _loadError == null)
+                  Text(
+                    '${_parcels.length} colis',
+                    style: const TextStyle(
+                      color: Color(0xFF7B8498),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (_isLoading)
+              const SizedBox(
+                height: 150,
+                child: Center(
+                  child: CircularProgressIndicator(color: _fofanaGreen),
+                ),
+              )
+            else if (_loadError != null)
+              _TrackingMessageCard(
+                icon: Icons.cloud_off_rounded,
+                message: _loadError!,
+                actionLabel: 'Réessayer',
+                onAction: _loadHistory,
+              )
+            else if (_parcels.isEmpty)
+              _TrackingMessageCard(
+                icon: Icons.inventory_2_outlined,
+                message: 'Aucun colis lié à votre compte pour le moment.',
+                actionLabel: 'Rechercher par référence',
+                onAction: () => widget.onSearchReference(),
+              )
+            else
+              ..._parcels.map(
+                (parcel) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ClientParcelTrackingCard(
+                    parcel: parcel,
+                    onTap: () => widget.onOpenParcel(parcel),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClientParcelTrackingCard extends StatelessWidget {
+  final ColisModel parcel;
+  final VoidCallback onTap;
+
+  const _ClientParcelTrackingCard({required this.parcel, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = _parcelStatusColor(parcel.statut);
+    final departure = parcel.agenceDepotNom ?? 'Départ non indiqué';
+    final arrival = parcel.agenceRetraitNom ?? 'Arrivée non indiquée';
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE7EAF1)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      parcel.reference,
+                      style: const TextStyle(
+                        color: _deepBlue,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      _parcelStatusLabel(parcel.statut),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '$departure  →  $arrival',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF59657C),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    parcel.isPaid
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.schedule_rounded,
+                    size: 15,
+                    color: parcel.isPaid ? _fofanaGreen : Colors.orange,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    parcel.isPaid ? 'Paiement reçu' : 'Paiement en attente',
+                    style: TextStyle(
+                      color: parcel.isPaid ? _fofanaGreen : Colors.orange,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 13,
+                    color: Color(0xFF929AAD),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrackingMessageCard extends StatelessWidget {
+  final IconData icon;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  const _TrackingMessageCard({
+    required this.icon,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE7EAF1)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 30, color: const Color(0xFF7B8498)),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFF59657C),
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: onAction,
+            icon: const Icon(Icons.refresh_rounded, size: 17),
+            label: Text(actionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ParcelTrackingProgress extends StatelessWidget {
+  final String status;
+
+  const _ParcelTrackingProgress({required this.status});
+
+  static const _steps = [
+    ('brouillon', 'Demande enregistrée'),
+    ('a_expedier', 'Prêt à être expédié'),
+    ('en_transit', 'En transit'),
+    ('arrive', 'Arrivé à destination'),
+    ('livre', 'Livré'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final normalizedStatus = status.trim().toLowerCase();
+    final currentIndex = _steps.indexWhere(
+      (step) => step.$1 == normalizedStatus,
+    );
+    if (currentIndex < 0) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: Colors.red.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline_rounded, color: Colors.red),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                _parcelStatusLabel(status),
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: List.generate(_steps.length, (index) {
+        final isComplete = index < currentIndex;
+        final isCurrent = index == currentIndex;
+        final color = index <= currentIndex
+            ? _fofanaGreen
+            : const Color(0xFFD8DDE7);
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 28,
+              child: Column(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: index <= currentIndex
+                          ? _fofanaGreen
+                          : Colors.white,
+                      border: Border.all(color: color, width: 2),
+                    ),
+                    child: Icon(
+                      isComplete ? Icons.check_rounded : Icons.circle,
+                      size: isComplete ? 15 : 8,
+                      color: index <= currentIndex
+                          ? Colors.white
+                          : const Color(0xFFD8DDE7),
+                    ),
+                  ),
+                  if (index < _steps.length - 1)
+                    Container(
+                      width: 2,
+                      height: 22,
+                      color: index < currentIndex
+                          ? _fofanaGreen
+                          : const Color(0xFFD8DDE7),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3, bottom: 13),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _steps[index].$2,
+                        style: TextStyle(
+                          color: index <= currentIndex
+                              ? _deepBlue
+                              : const Color(0xFF929AAD),
+                          fontSize: 12,
+                          fontWeight: isCurrent
+                              ? FontWeight.w900
+                              : FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (isCurrent)
+                      const Text(
+                        'En cours',
+                        style: TextStyle(
+                          color: _fofanaGreen,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+String _parcelStatusLabel(String status) {
+  switch (status.trim().toLowerCase()) {
+    case 'brouillon':
+      return 'Demande enregistrée';
+    case 'a_expedier':
+      return 'Prêt à être expédié';
+    case 'en_transit':
+      return 'En transit';
+    case 'arrive':
+      return 'Arrivé à destination';
+    case 'livre':
+      return 'Livré';
+    case 'annule':
+    case 'annulé':
+      return 'Annulé';
+    case 'perdu':
+      return 'Colis signalé perdu';
+    default:
+      return status;
+  }
+}
+
+Color _parcelStatusColor(String status) {
+  switch (status.trim().toLowerCase()) {
+    case 'brouillon':
+      return Colors.orange;
+    case 'a_expedier':
+      return _fofanaGreen;
+    case 'en_transit':
+      return Colors.blue;
+    case 'arrive':
+      return Colors.deepPurple;
+    case 'livre':
+      return _fofanaGreen;
+    case 'annule':
+    case 'annulé':
+    case 'perdu':
+      return Colors.red;
+    default:
+      return Colors.blueGrey;
   }
 }
 

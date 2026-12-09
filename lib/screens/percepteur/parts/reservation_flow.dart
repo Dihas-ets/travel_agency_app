@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:fofanavoyage/models/models_and_stores.dart';
@@ -17,6 +15,8 @@ import 'package:fofanavoyage/services/tax_service.dart';
 import 'package:fofanavoyage/services/ticket_service.dart';
 import 'package:fofanavoyage/services/affectation_service.dart';
 import 'package:fofanavoyage/services/staff_ticket_service.dart';
+import 'package:fofanavoyage/services/ticket_print_settings_service.dart';
+import 'package:fofanavoyage/services/travel_ticket_pdf_service.dart';
 import 'package:fofanavoyage/services/payment_service.dart';
 import 'package:fofanavoyage/models/payment_provider_model.dart';
 import 'package:fofanavoyage/services/feexpay_service.dart';
@@ -3656,155 +3656,73 @@ class PercepteurGeneratedTicketPage extends StatelessWidget {
         bytes: bytes,
         filename: 'ticket_fofana_${reservation.reference}.pdf',
       );
-    } catch (_) {
+    } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossible de générer le PDF du ticket.'),
-          backgroundColor: Color(0xFF16A34A),
+        SnackBar(
+          content: Text(
+            'Impossible de générer le PDF du ticket : '
+            '${error.toString().replaceFirst('Exception: ', '')}',
+          ),
+          backgroundColor: Color(0xFFB42318),
         ),
       );
     }
   }
 
   Future<Uint8List> _buildTicketPdf() async {
-    final pdf = pw.Document();
-    final deepBlue = PdfColor.fromHex('#0B4F2A');
-    final red = PdfColor.fromHex('#16A34A');
-    final light = PdfColor.fromHex('#F8FBFF');
-    final muted = PdfColor.fromHex('#687089');
+    final settings = await TicketPrintSettingsService().getSettings();
+    if (!settings.enabled) {
+      throw Exception('L’impression des billets est désactivée.');
+    }
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        build: (context) {
-          return pw.Container(
-            padding: const pw.EdgeInsets.all(22),
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: PdfColor.fromHex('#E6EAF2')),
-              borderRadius: pw.BorderRadius.circular(18),
-            ),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      'Fofana',
-                      style: pw.TextStyle(
-                        color: deepBlue,
-                        fontSize: 28,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                    pw.Container(
-                      padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: pw.BoxDecoration(
-                        color: light,
-                        borderRadius: pw.BorderRadius.circular(12),
-                      ),
-                      child: pw.Text(
-                        reservation.status,
-                        style: pw.TextStyle(
-                          color: red,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 28),
-                _pdfRow('Passager', reservation.passengerName, deepBlue, muted),
-                _pdfRow('Telephone', reservation.phone, deepBlue, muted),
-                _pdfRow(
-                  'Trajet',
-                  '${reservation.departure} -> ${reservation.destination}',
-                  deepBlue,
-                  muted,
-                ),
-                _pdfRow(
-                  'Depart',
-                  '${reservation.date} a ${reservation.time}',
-                  deepBlue,
-                  muted,
-                ),
-                _pdfRow(
-                  'Passagers',
-                  '${reservation.passengerCount}',
-                  deepBlue,
-                  muted,
-                ),
-                _pdfRow('Montant', reservation.price, deepBlue, muted),
-                pw.Spacer(),
-                pw.Center(
-                  child: pw.Column(
-                    children: [
-                      pw.Text(
-                        reservation.reference,
-                        style: pw.TextStyle(
-                          color: deepBlue,
-                          fontSize: 18,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      pw.SizedBox(height: 12),
-                      pw.BarcodeWidget(
-                        barcode: pw.Barcode.qrCode(),
-                        data: reservation.reference,
-                        width: 120,
-                        height: 120,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+    final mecefQr = reservation.mecefQrCode?.trim();
+    return TravelTicketPdfService().buildPdf(
+      ticket: TravelTicketPrintData(
+        reference: reservation.reference,
+        qrData: mecefQr?.isNotEmpty == true ? mecefQr! : reservation.reference,
+        passengerName: reservation.passengerName,
+        departure: reservation.departure,
+        destination: reservation.destination,
+        date: reservation.date,
+        time: reservation.time,
+        passengerCount: reservation.passengerCount,
+        phone: reservation.phone,
+        amountBase: _formatTicketAmount(
+          reservation.baseAmount ?? _parseTicketAmount(reservation.price),
+        ),
+        taxRate: _formatTicketRate(reservation.taxRate ?? 0),
+        taxAmount: _formatTicketAmount(reservation.taxAmount ?? 0),
+        total: reservation.price,
+        issuerName: reservation.issuerName,
+        mecefCode: reservation.mecefCode ?? '',
+        mecefNim: reservation.mecefNim ?? '',
+        mecefCounters: reservation.mecefCounters ?? '',
+        mecefDate: reservation.mecefDate ?? '',
       ),
-    );
-
-    return pdf.save();
-  }
-
-  pw.Widget _pdfRow(
-    String title,
-    String value,
-    PdfColor deepBlue,
-    PdfColor muted,
-  ) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 14),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            title,
-            style: pw.TextStyle(
-              color: muted,
-              fontSize: 12,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
-          pw.SizedBox(height: 5),
-          pw.Text(
-            value,
-            style: pw.TextStyle(
-              color: deepBlue,
-              fontSize: 15,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+      settings: settings,
     );
   }
 
+  double _parseTicketAmount(String value) {
+    final normalized = value
+        .replaceAll(RegExp(r'[^0-9,.-]'), '')
+        .replaceAll(',', '.');
+    return double.tryParse(normalized) ?? 0;
+  }
+
+  String _formatTicketAmount(double amount) {
+    final rounded = amount.round().toString();
+    final grouped = rounded.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (match) => '${match.group(1)} ',
+    );
+    return '$grouped FCFA';
+  }
+
+  String _formatTicketRate(double amount) => amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
   @override
   Widget build(BuildContext context) {
     return Scaffold(

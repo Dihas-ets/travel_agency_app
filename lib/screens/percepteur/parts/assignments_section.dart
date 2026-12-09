@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:fofanavoyage/screens/percepteur/parts/notifications_section.dart';
 import 'package:fofanavoyage/data/local/session_store.dart';
@@ -1582,13 +1583,16 @@ class PercepteurConnectionPageState extends State<PercepteurConnectionPage> {
   }
 
   Future<void> _activate() async {
-    final code = _accessCodeController.text.trim().toUpperCase();
-    if (code.isEmpty) {
+    final codeSuffix = _accessCodeController.text.trim();
+    if (codeSuffix.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez saisir votre code d’accès.')),
+        const SnackBar(
+          content: Text('Veuillez saisir les 6 chiffres après le préfixe FV-.'),
+        ),
       );
       return;
     }
+    final code = 'FV-$codeSuffix';
 
     setState(() {
       _isActivating = true;
@@ -1811,11 +1815,22 @@ class PercepteurConnectionPageState extends State<PercepteurConnectionPage> {
                             const SizedBox(height: 10),
                             TextField(
                               controller: _accessCodeController,
-                              textCapitalization: TextCapitalization.characters,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              maxLength: 6,
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _activate(),
                               decoration: InputDecoration(
-                                hintText: 'Ex. FV-123456',
+                                prefixText: 'FV-',
+                                prefixStyle: const TextStyle(
+                                  color: _deepBlue,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                                hintText: '123456',
+                                helperText: 'Saisissez les 6 chiffres du code.',
+                                counterText: '',
                                 prefixIcon: const Icon(
                                   Icons.key_rounded,
                                   color: _fofanaGreen,

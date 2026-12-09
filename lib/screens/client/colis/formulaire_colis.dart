@@ -288,12 +288,12 @@ class _ParcelFormSection extends StatelessWidget {
 
 class _ParcelHeader extends StatelessWidget {
   final bool showStepBack;
-  final VoidCallback onMenuTap;
+  final VoidCallback onBack;
   final VoidCallback onStepBack;
 
   const _ParcelHeader({
     required this.showStepBack,
-    required this.onMenuTap,
+    required this.onBack,
     required this.onStepBack,
   });
 
@@ -306,7 +306,10 @@ class _ParcelHeader extends StatelessWidget {
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: _HeaderButton(icon: Icons.menu_rounded, onTap: onMenuTap),
+              child: _HeaderButton(
+                icon: Icons.arrow_back_rounded,
+                onTap: onBack,
+              ),
             ),
             Image.asset(
               'assets/images/logo_fofana_no_background.png',

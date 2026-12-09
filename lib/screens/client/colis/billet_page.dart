@@ -1043,7 +1043,7 @@ class BilletPage extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: onReturnToHome ?? () => Navigator.of(context).pop(),
         ),
         title: const Text(
           'Votre billet',

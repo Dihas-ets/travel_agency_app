@@ -301,7 +301,7 @@ class _NewsListPageState extends State<_NewsListPage> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: _HeaderIconButton(
-                      icon: Icons.menu_rounded,
+                      icon: Icons.arrow_back_rounded,
                       onTap: () => Navigator.pop(context),
                     ),
                   ),

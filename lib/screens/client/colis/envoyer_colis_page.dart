@@ -19,6 +19,7 @@ class SendParcelPage extends StatefulWidget {
 class _SendParcelPageState extends State<SendParcelPage>
     with TickerProviderStateMixin {
   late TabController _tabController;
+  final ScrollController _formScrollController = ScrollController();
   final TextEditingController _departureController = TextEditingController();
   final TextEditingController _destinationController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
@@ -338,6 +339,7 @@ class _SendParcelPageState extends State<SendParcelPage>
   void dispose() {
     _paymentPollTimer?.cancel();
     _tabController.dispose();
+    _formScrollController.dispose();
     _departureController.dispose();
     _destinationController.dispose();
     _lastNameController.dispose();
@@ -775,7 +777,16 @@ class _SendParcelPageState extends State<SendParcelPage>
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() => _currentStep = 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_formScrollController.hasClients) return;
+      _formScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _pickAttachment(int index) async {
@@ -1114,12 +1125,10 @@ class _SendParcelPageState extends State<SendParcelPage>
           MaterialPageRoute(
             builder: (_) => BilletPage(
               showPrintButton: widget.isPercepteur,
-              onReturnToHome: widget.isPercepteur
-                  ? () => Navigator.of(
-                      context,
-                      rootNavigator: true,
-                    ).popUntil((route) => route.isFirst)
-                  : null,
+              onReturnToHome: () => Navigator.of(
+                context,
+                rootNavigator: true,
+              ).popUntil((route) => route.isFirst),
               code: colis.reference,
               departureCity:
                   colis.agenceDepotNom ?? _departureController.text.trim(),
@@ -1363,12 +1372,10 @@ class _SendParcelPageState extends State<SendParcelPage>
       MaterialPageRoute(
         builder: (_) => BilletPage(
           showPrintButton: widget.isPercepteur,
-          onReturnToHome: widget.isPercepteur
-              ? () => Navigator.of(
-                  context,
-                  rootNavigator: true,
-                ).popUntil((route) => route.isFirst)
-              : null,
+          onReturnToHome: () => Navigator.of(
+            context,
+            rootNavigator: true,
+          ).popUntil((route) => route.isFirst),
           code: colis.reference,
           departureCity:
               colis.agenceDepotNom ?? _departureController.text.trim(),
@@ -1432,7 +1439,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                 showStepBack:
                     _currentStep == 2 &&
                     (!widget.showModeTabs || _tabController.index == 0),
-                onMenuTap: () => Navigator.pop(context),
+                onBack: () => Navigator.pop(context),
                 onStepBack: () => setState(() => _currentStep = 1),
               ),
             ),
@@ -1452,6 +1459,7 @@ class _SendParcelPageState extends State<SendParcelPage>
 
   Widget _buildEmbarquementTab(double bottomInset) {
     return SingleChildScrollView(
+      controller: _formScrollController,
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(24, 30, 24, 24 + bottomInset),
       child: Column(

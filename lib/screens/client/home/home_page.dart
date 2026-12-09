@@ -1,16 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fofanavoyage/services/ticket_service.dart';
 import 'package:fofanavoyage/services/auth_service.dart';
@@ -20,6 +15,7 @@ import 'package:fofanavoyage/auth/stockage_auth_local.dart';
 import 'package:fofanavoyage/models/user_model.dart';
 import 'package:fofanavoyage/models/voyage_programme_model.dart';
 import 'package:fofanavoyage/services/ticket_print_settings_service.dart';
+import 'package:fofanavoyage/services/travel_ticket_pdf_service.dart';
 import 'package:fofanavoyage/screens/client/colis/pages_colis.dart';
 import 'package:fofanavoyage/models/store/colis_store.dart';
 import 'package:fofanavoyage/data/local/session_store.dart';

@@ -1,15 +1,11 @@
-import 'dart:ui' as ui;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:fofanavoyage/models/ticket_print_settings.dart';
 import 'package:fofanavoyage/services/ticket_print_settings_service.dart';
+import 'package:fofanavoyage/services/travel_ticket_pdf_service.dart';
 
 String _formatTravelDate(String value) {
   final date = value.split(RegExp(r'[T ]')).first;
@@ -43,6 +39,10 @@ class _PercepteurTicketPrintPageState extends State<PercepteurTicketPrintPage> {
     final rounded = amount.round().toString();
     return '${rounded.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (match) => '${match.group(1)} ')} FCFA';
   }
+
+  String _rate(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(2);
 
   double get _totalAmount {
     final raw = widget.ticket['price']?.toString() ?? '';
@@ -78,6 +78,8 @@ class _PercepteurTicketPrintPageState extends State<PercepteurTicketPrintPage> {
       await Printing.layoutPdf(
         name: 'ticket_$_reference.pdf',
         onLayout: (_) async => bytes,
+        format: TravelTicketPdfService.pageFormatFor(settings),
+        usePrinterSettings: true,
       );
     } catch (error) {
       _showError(
@@ -97,468 +99,33 @@ class _PercepteurTicketPrintPageState extends State<PercepteurTicketPrintPage> {
     );
   }
 
-  Future<Uint8List> _buildPdf(TicketPrintSettings settings) async {
-    final qrImageData = await QrPainter(
-      data: _qrData,
-      version: QrVersions.auto,
-      gapless: true,
-    ).toImageData(480, format: ui.ImageByteFormat.png);
-    if (qrImageData == null) {
-      throw Exception('Impossible de préparer le QR code du ticket.');
-    }
-
-    final qrImage = pw.MemoryImage(qrImageData.buffer.asUint8List());
-    final logoImage = await _loadLogo(settings.agencyLogo);
-    final document = pw.Document();
-    final accent = PdfColor.fromHex(settings.accentColor);
-    final format = settings.width == '58mm'
-        ? PdfPageFormat.roll57
-        : PdfPageFormat.roll80;
-    final mecefCode = widget.ticket['mecefCode']?.toString() ?? '';
-    final mecefNim = widget.ticket['mecefNim']?.toString() ?? '';
-    final mecefCounters = widget.ticket['mecefCounters']?.toString() ?? '';
-    final mecefDate = widget.ticket['mecefDate']?.toString() ?? '';
-    final issuerName = widget.ticket['issuerName']?.toString() ?? '';
-    final cancellationNotice =
-        "Annulation possible jusqu'a ${settings.cancellationDelayDays} jour"
-        '${settings.cancellationDelayDays > 1 ? 's' : ''} avant le départ. '
-        'Au-delà, une retenue de ${settings.cancellationPenaltyPercent}% '
-        'peut être appliquée sur le remboursement.';
-
-    document.addPage(
-      pw.Page(
-        pageFormat: format,
-        theme: pw.ThemeData.withFont(
-          base: pw.Font.courier(),
-          bold: pw.Font.courierBold(),
-        ),
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-          children: [
-            _tornEdge(format.width, isTop: true),
-            pw.Padding(
-              padding: const pw.EdgeInsets.fromLTRB(12, 12, 12, 6),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                children: [
-                  if (logoImage != null)
-                    pw.Center(
-                      child: pw.Container(
-                        width: 30,
-                        height: 30,
-                        decoration: pw.BoxDecoration(
-                          shape: pw.BoxShape.circle,
-                          border: pw.Border.all(color: PdfColors.grey300),
-                        ),
-                        child: pw.ClipOval(child: pw.Image(logoImage)),
-                      ),
-                    ),
-                  pw.Center(
-                    child: pw.Text(
-                      settings.agencyName.toUpperCase(),
-                      style: pw.TextStyle(
-                        color: PdfColors.grey800,
-                        fontSize: 9,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  pw.SizedBox(height: 3),
-                  pw.Center(
-                    child: pw.Text(
-                      _hasMecef
-                          ? 'FACTURE NORMALISÉE'
-                          : (settings.headerText.isEmpty
-                                ? settings.title
-                                : settings.headerText),
-                      style: pw.TextStyle(
-                        color: accent,
-                        fontSize: 10.5,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  if (settings.showEmetteur)
-                    _metaLine('Émetteur', settings.agencyName),
-                  if (settings.showContact && settings.telephone.isNotEmpty)
-                    _metaLine('Tél', settings.telephone),
-                  if (settings.showContact && settings.email.isNotEmpty)
-                    _metaLine('Email', settings.email),
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        'IFU ${settings.ifu}',
-                        style: const pw.TextStyle(
-                          color: PdfColors.grey600,
-                          fontSize: 7.5,
-                        ),
-                      ),
-                      pw.Text(
-                        _formatDate(DateTime.now()),
-                        style: const pw.TextStyle(
-                          color: PdfColors.grey600,
-                          fontSize: 7.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _dashedLine(accent),
-                  _pdfRow(
-                    'Passager',
-                    widget.ticket['passengerName']?.toString() ?? '',
-                  ),
-                  _routeRow(
-                    widget.ticket['departure']?.toString() ?? '',
-                    widget.ticket['destination']?.toString() ?? '',
-                  ),
-                  _pdfRow(
-                    'Départ',
-                    '${_formatTravelDate(widget.ticket['date']?.toString() ?? '')} · ${widget.ticket['time'] ?? ''}',
-                  ),
-                  _pdfRow(
-                    'Places',
-                    '${widget.ticket['passengerCount'] ?? 1} place(s)',
-                  ),
-                  if ((widget.ticket['phone']?.toString().isNotEmpty ?? false))
-                    _pdfRow('Tél', widget.ticket['phone'].toString()),
-                  _dashedLine(accent),
-                  _pdfRow('Montant HT', _money(_baseAmount), fontSize: 7.5),
-                  _pdfRow(
-                    'Taxe (${_rate(_number('taxRate'))}%)',
-                    _money(_number('taxAmount')),
-                    fontSize: 7.5,
-                  ),
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4),
-                    child: pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      children: [
-                        pw.Text(
-                          'TOTAL TTC',
-                          style: pw.TextStyle(
-                            color: accent,
-                            fontSize: 10.5,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.Text(
-                          _money(_totalAmount),
-                          style: pw.TextStyle(
-                            color: accent,
-                            fontSize: 10.5,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (settings.showEnregistrePar && issuerName.isNotEmpty)
-                    _centered(
-                      'Facture enregistrée par : $issuerName',
-                      PdfColors.grey500,
-                      6.75,
-                    ),
-                  if (settings.showDgi) ...[
-                    pw.SizedBox(height: 6),
-                    if (_hasMecef)
-                      pw.Container(
-                        padding: const pw.EdgeInsets.all(6),
-                        decoration: pw.BoxDecoration(
-                          color: PdfColor.fromHex('#F8FAFC'),
-                          border: pw.Border.all(
-                            color: PdfColor.fromHex('#CBD5E1'),
-                          ),
-                          borderRadius: const pw.BorderRadius.all(
-                            pw.Radius.circular(4.5),
-                          ),
-                        ),
-                        child: pw.Column(
-                          children: [
-                            pw.Text(
-                              'ÉLÉMENTS DE SÉCURITÉ DGI',
-                              style: pw.TextStyle(
-                                color: PdfColor.fromHex('#64748B'),
-                                fontSize: 6,
-                                fontWeight: pw.FontWeight.bold,
-                              ),
-                            ),
-                            _singleLineRow('CODE', mecefCode),
-                            if (mecefNim.isNotEmpty)
-                              _pdfRow('NIM', mecefNim, fontSize: 6.75),
-                            if (mecefCounters.isNotEmpty)
-                              _pdfRow(
-                                'COMPTEURS',
-                                mecefCounters,
-                                fontSize: 6.75,
-                              ),
-                            if (mecefDate.isNotEmpty)
-                              _pdfRow(
-                                'DATE',
-                                _formatMecefDate(mecefDate),
-                                fontSize: 6.75,
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  if (settings.showBarcode) ...[
-                    pw.SizedBox(height: 6),
-                    pw.Center(
-                      child: pw.Container(
-                        width: 72,
-                        height: 72,
-                        padding: const pw.EdgeInsets.all(6),
-                        decoration: pw.BoxDecoration(
-                          color: PdfColors.white,
-                          border: pw.Border.all(color: PdfColors.grey300),
-                          borderRadius: const pw.BorderRadius.all(
-                            pw.Radius.circular(9.6),
-                          ),
-                        ),
-                        child: pw.Image(qrImage, width: 54, height: 54),
-                      ),
-                    ),
-                    pw.SizedBox(height: 6),
-                    pw.Center(
-                      child: pw.Text(
-                        _hasMecef
-                            ? 'VÉRIFIER SUR EFACTURE.IMPOTS.BJ'
-                            : _reference,
-                        style: pw.TextStyle(
-                          color: PdfColor.fromHex('#94A3B8'),
-                          fontSize: 6,
-                        ),
-                        textAlign: pw.TextAlign.center,
-                      ),
-                    ),
-                  ],
-                  pw.SizedBox(height: 6),
-                  pw.Center(
-                    child: pw.Text(
-                      settings.footerText,
-                      style: pw.TextStyle(
-                        fontSize: 7.5,
-                        color: PdfColors.grey600,
-                        fontStyle: pw.FontStyle.italic,
-                      ),
-                    ),
-                  ),
-                  if (settings.showCancellationNotice) ...[
-                    pw.SizedBox(height: 3),
-                    pw.Center(
-                      child: pw.Text(
-                        cancellationNotice,
-                        textAlign: pw.TextAlign.center,
-                        style: pw.TextStyle(
-                          color: PdfColor.fromHex('#64748B'),
-                          fontSize: 6,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            _tornEdge(format.width, isTop: false),
-          ],
-        ),
+  Future<Uint8List> _buildPdf(TicketPrintSettings settings) {
+    return TravelTicketPdfService().buildPdf(
+      ticket: TravelTicketPrintData(
+        reference: _reference,
+        qrData: _qrData,
+        passengerName: widget.ticket['passengerName']?.toString() ?? '',
+        departure: widget.ticket['departure']?.toString() ?? '',
+        destination: widget.ticket['destination']?.toString() ?? '',
+        date: _formatTravelDate(widget.ticket['date']?.toString() ?? ''),
+        time: widget.ticket['time']?.toString() ?? '',
+        passengerCount:
+            int.tryParse(widget.ticket['passengerCount']?.toString() ?? '') ??
+            1,
+        phone: widget.ticket['phone']?.toString() ?? '',
+        amountBase: _money(_baseAmount),
+        taxRate: _rate(_number('taxRate')),
+        taxAmount: _money(_number('taxAmount')),
+        total: _money(_totalAmount),
+        issuerName: widget.ticket['issuerName']?.toString() ?? '',
+        mecefCode: widget.ticket['mecefCode']?.toString() ?? '',
+        mecefNim: widget.ticket['mecefNim']?.toString() ?? '',
+        mecefCounters: widget.ticket['mecefCounters']?.toString() ?? '',
+        mecefDate: widget.ticket['mecefDate']?.toString() ?? '',
       ),
+      settings: settings,
     );
-    return document.save();
   }
-
-  Future<pw.MemoryImage?> _loadLogo(String? url) async {
-    if (url != null && url.startsWith('http')) {
-      try {
-        final response = await http
-            .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 5));
-        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-          return pw.MemoryImage(response.bodyBytes);
-        }
-      } catch (_) {
-        // Use the bundled agency logo if the configured logo is unavailable.
-      }
-    }
-    final bytes = await rootBundle.load(
-      'assets/images/logo_fofana_no_background.png',
-    );
-    return pw.MemoryImage(bytes.buffer.asUint8List());
-  }
-
-  String _formatDate(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-
-  String _formatMecefDate(String raw) {
-    final date = DateTime.tryParse(raw);
-    if (date == null) return raw;
-    return '${_formatDate(date)} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}:${date.second.toString().padLeft(2, '0')}';
-  }
-
-  String _rate(double value) => value == value.roundToDouble()
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2);
-
-  pw.Widget _tornEdge(double width, {required bool isTop}) => pw.SizedBox(
-    height: 7.5,
-    width: width,
-    child: pw.CustomPaint(
-      size: PdfPoint(width, 7.5),
-      painter: (canvas, size) {
-        const teeth = 16;
-        final toothWidth = size.x / teeth;
-        canvas
-          ..setFillColor(PdfColors.grey400)
-          ..moveTo(0, isTop ? 0 : size.y);
-        for (var index = 0; index < teeth; index++) {
-          canvas
-            ..lineTo(index * toothWidth + toothWidth / 2, isTop ? size.y : 0)
-            ..lineTo((index + 1) * toothWidth, isTop ? 0 : size.y);
-        }
-        canvas
-          ..lineTo(size.x, isTop ? size.y : 0)
-          ..lineTo(0, isTop ? size.y : 0)
-          ..fillPath();
-      },
-    ),
-  );
-
-  pw.Widget _dashedLine(PdfColor accent) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(vertical: 3.2),
-    child: pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(
-            color: accent,
-            width: 0.7,
-            style: pw.BorderStyle.dashed,
-          ),
-        ),
-      ),
-    ),
-  );
-
-  pw.Widget _pdfRow(String label, String value, {double fontSize = 8.25}) =>
-      pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 2),
-        child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Expanded(
-              flex: 5,
-              child: pw.Text(
-                label,
-                style: pw.TextStyle(
-                  color: PdfColor.fromHex('#94A3B8'),
-                  fontSize: fontSize,
-                ),
-              ),
-            ),
-            pw.Expanded(
-              flex: 7,
-              child: pw.Text(
-                value,
-                textAlign: pw.TextAlign.right,
-                style: pw.TextStyle(
-                  color: PdfColor.fromHex('#1E293B'),
-                  fontSize: fontSize,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  pw.Widget _metaLine(String label, String value) => pw.Padding(
-    padding: const pw.EdgeInsets.only(bottom: 3),
-    child: pw.RichText(
-      text: pw.TextSpan(
-        style: pw.TextStyle(color: PdfColor.fromHex('#64748B'), fontSize: 7.5),
-        children: [
-          pw.TextSpan(
-            text: '$label : ',
-            style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-          ),
-          pw.TextSpan(text: value),
-        ],
-      ),
-    ),
-  );
-
-  pw.Widget _singleLineRow(String label, String value) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(vertical: 2.4),
-    child: pw.Row(
-      children: [
-        pw.Expanded(
-          flex: 5,
-          child: pw.Text(
-            label,
-            style: pw.TextStyle(
-              color: PdfColor.fromHex('#94A3B8'),
-              fontSize: 6,
-            ),
-          ),
-        ),
-        pw.Expanded(
-          flex: 7,
-          child: pw.FittedBox(
-            fit: pw.BoxFit.scaleDown,
-            alignment: pw.Alignment.centerRight,
-            child: pw.Text(
-              value,
-              style: pw.TextStyle(fontSize: 6, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  pw.Widget _routeRow(String departure, String destination) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(vertical: 2.4),
-    child: pw.Row(
-      children: [
-        pw.Expanded(
-          flex: 5,
-          child: pw.Text(
-            'Trajet',
-            style: pw.TextStyle(
-              color: PdfColor.fromHex('#94A3B8'),
-              fontSize: 8.25,
-            ),
-          ),
-        ),
-        pw.Expanded(
-          flex: 7,
-          child: pw.FittedBox(
-            fit: pw.BoxFit.scaleDown,
-            alignment: pw.Alignment.centerRight,
-            child: pw.Text(
-              '$departure -> $destination',
-              style: pw.TextStyle(
-                fontSize: 8.25,
-                fontWeight: pw.FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  pw.Widget _centered(String text, PdfColor color, double size) => pw.Padding(
-    padding: const pw.EdgeInsets.only(top: 3.2),
-    child: pw.Center(
-      child: pw.Text(
-        text,
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(color: color, fontSize: size),
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {

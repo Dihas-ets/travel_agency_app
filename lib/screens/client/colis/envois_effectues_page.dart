@@ -41,12 +41,20 @@ class _EnvoisEffectuesPageState extends State<EnvoisEffectuesPage> {
     ).push(MaterialPageRoute(builder: (_) => const SendParcelPage()));
   }
 
-  void _showTrackingMessage() {
+  void _openTrackingPage() {
     setState(() => _isFabMenuOpen = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Le suivi de colis sera bientôt disponible'),
-        backgroundColor: Color(0xFF0B4F2A),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ClientParcelTrackingPage(
+          initialReference: widget.code,
+          onOpenParcel: (colis) =>
+              ParcelMenuContent().showParcelTrackingResult(context, colis),
+          onSearchReference: ({String? initialReference}) =>
+              ParcelMenuContent().openTrackParcelDialog(
+                context,
+                initialReference: initialReference,
+              ),
+        ),
       ),
     );
   }
@@ -128,7 +136,7 @@ class _EnvoisEffectuesPageState extends State<EnvoisEffectuesPage> {
                 isOpen: _isFabMenuOpen,
                 onToggle: _toggleFabMenu,
                 onSendParcel: _openSendParcelPage,
-                onTrackParcel: _showTrackingMessage,
+                onTrackParcel: _openTrackingPage,
               ),
             ),
           ],
@@ -156,7 +164,7 @@ class _Header extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.menu_rounded),
+                icon: const Icon(Icons.arrow_back_rounded),
                 color: logoBlue,
               ),
             ),

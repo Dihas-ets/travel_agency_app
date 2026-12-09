@@ -796,7 +796,7 @@ class _ReservationPageState extends State<_ReservationPage> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: _HeaderIconButton(
-                          icon: Icons.menu_rounded,
+                          icon: Icons.arrow_back_rounded,
                           onTap: () => Navigator.of(context).maybePop(),
                         ),
                       ),
@@ -1536,10 +1536,11 @@ class _PaymentDetailsPageState extends State<_PaymentDetailsPage> {
         status: ticketData?['statut']?.toString() ?? 'en_cours',
       );
 
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => _GeneratedTicketPage(reservation: reservation),
         ),
+        (route) => route.isFirst,
       );
     } catch (e) {
       if (!mounted) return;
@@ -1874,6 +1875,13 @@ class _GeneratedTicketPageState extends State<_GeneratedTicketPage> {
     );
   }
 
+  void _returnToHome() {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.isFirst);
+  }
+
   void _editReservation() {
     showModalBottomSheet(
       context: context,
@@ -1984,7 +1992,7 @@ class _GeneratedTicketPageState extends State<_GeneratedTicketPage> {
                     alignment: Alignment.centerLeft,
                     child: _HeaderIconButton(
                       icon: Icons.arrow_back_rounded,
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: _returnToHome,
                     ),
                   ),
                   Image.asset(
@@ -2060,6 +2068,16 @@ class _GeneratedTicketPageState extends State<_GeneratedTicketPage> {
                       onCancel: _confirmCancel,
                       isCancelling: _isCancelling,
                       onEdit: null,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: OutlinedButton.icon(
+                        onPressed: _returnToHome,
+                        icon: const Icon(Icons.home_rounded),
+                        label: const Text("Retour à l'accueil"),
+                      ),
                     ),
                   ],
                 ),
